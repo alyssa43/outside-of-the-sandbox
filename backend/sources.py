@@ -5,9 +5,10 @@ import yaml
 DATA_DIR = Path(__file__).parent / "data"
 
 CITATION_LABELS = {
-  "exercise-brief": "Exercise brief",
-  "response-notes": "Response notes",
-  "control-review": "Control review",
+  "hugging-face-disclosure": "Hugging Face disclosure",
+  "openai-disclosure": "OpenAI disclosure",
+  "openai-findings": "OpenAI investigation",
+  "metr-investigation": "METR and Redwood Research",
 }
 SOURCE_FILES = [f"{source_id}.md" for source_id in CITATION_LABELS]
 

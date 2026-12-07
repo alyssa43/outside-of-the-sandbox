@@ -8,7 +8,7 @@ For every file (frontmatter and summary skipped) this script:
 
 Usage (from backend/):
   python ingest/analyze_chunks.py
-  python ingest/analyze_chunks.py --target 400 --file response-notes.md
+  python ingest/analyze_chunks.py --target 400 --file openai-findings.md
   python ingest/analyze_chunks.py --json > report.json
 """
 

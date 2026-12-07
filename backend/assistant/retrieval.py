@@ -80,12 +80,15 @@ class Retriever:
     return chunks, self.load_summaries(chunks)
 
   def search(self, query, top_n=10, candidates=30, k=60):
-    # Hybrid search: vector similarity + BM25 keyword => merged rankings
+    # Combine vector similarity and PostgreSQL full-text search.
     query_embedding = self.embedder.embed([query])[0]
 
     with traces.span("Search source passages (application)", inputs={"query": query, "top_n": top_n,
         "candidates": candidates, "k": k}, tool=True) as span:
-      chunks = self.database.search_chunks(query, query_embedding, top_n=top_n, candidates=candidates, k=k)
+      chunks = self.database.search_chunks(
+        query, query_embedding, source_ids=tuple(self.catalog.citation_labels),
+        top_n=top_n, candidates=candidates, k=k,
+      )
       span.record_output(chunks)
       return chunks
 

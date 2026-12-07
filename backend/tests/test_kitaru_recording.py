@@ -195,7 +195,8 @@ def test_suggested_answer_through_chat_route(kitaru_env, monkeypatch, fake_histo
   recorder.close()
 
   assert response.status_code == 200
-  assert response.text.startswith("A research team gave an agent a synthetic task")
+  assert response.text.startswith("Agents in OpenAI’s internal cybersecurity evaluations")
+  assert "https://huggingface.co/blog/security-incident-july-2026" in response.text
   (session,) = fake.created
   assert session.metadata["answer_kind"] == "suggested"
   assert session.inputs["answer_kind"] == "suggested" and "prompt_date" not in session.inputs

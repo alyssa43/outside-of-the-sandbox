@@ -23,7 +23,7 @@ TIMEOUT = Timeout(120.0, connect=10.0)
 
 SUMMARY_INSTRUCTIONS = """
 Summarize the conversation below between a user and an AI assistant that explains the
-fictional AI agent containment exercise. Preserve every fact, attribution,
+July 2026 OpenAI–Hugging Face incident. Preserve every fact, attribution,
 and unresolved question the user raised, since the assistant will rely on this summary
 in place of the full conversation to keep answering with the right context. Write the
 summary as a short paragraph, not a transcript.
@@ -52,8 +52,7 @@ class LanguageModel:
         "Fetches the full text of one specific supplementary source that is not part of "
         "the primary retrieved evidence. Use this only when SOURCE SUMMARIES and "
         "RETRIEVED PASSAGES don't contain enough information to answer the user's "
-        "question. These are independent, secondary commentary, not primary accounts "
-        "from the exercise brief, response notes, or control review."
+        "question. These are general defensive references, not incident accounts."
       ),
       "parameters": {
         "type": "object",

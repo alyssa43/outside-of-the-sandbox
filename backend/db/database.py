@@ -93,7 +93,7 @@ class DatabaseManager:
             ),
           )
 
-  def search_chunks(self, query_text, query_embedding, top_n=10, candidates=30, k=60):
+  def search_chunks(self, query_text, query_embedding, *, source_ids, top_n=10, candidates=30, k=60):
     # Merge cosine similarity and full-text rankings with reciprocal rank fusion.
     with self._pooled() as conn:
       with conn.cursor() as cursor:
@@ -102,11 +102,16 @@ class DatabaseManager:
           WITH keyword_query AS (
             SELECT websearch_to_tsquery('english', %(query)s) AS query
           ),
+          corpus AS NOT MATERIALIZED (
+            SELECT id, embedding, content_tsv
+            FROM chunks
+            WHERE source_id = ANY(%(source_ids)s)
+          ),
           vector_results AS (
             SELECT
               id,
               ROW_NUMBER() OVER (ORDER BY embedding <=> %(embedding)s::vector, id) AS rank
-            FROM chunks
+            FROM corpus
             WHERE embedding IS NOT NULL
             ORDER BY embedding <=> %(embedding)s::vector, id
             LIMIT %(candidates)s
@@ -115,7 +120,7 @@ class DatabaseManager:
             SELECT
               id,
               ROW_NUMBER() OVER (ORDER BY ts_rank_cd(content_tsv, query) DESC, id) AS rank
-            FROM chunks CROSS JOIN keyword_query
+            FROM corpus CROSS JOIN keyword_query
             WHERE content_tsv @@ query
             ORDER BY ts_rank_cd(content_tsv, query) DESC, id
             LIMIT %(candidates)s
@@ -136,6 +141,7 @@ class DatabaseManager:
           LIMIT %(top_n)s
           """,
           {
+            "source_ids": list(source_ids),
             "embedding": str(query_embedding),
             "query": query_text,
             "candidates": candidates,

@@ -1,23 +1,23 @@
 const FACTS = [
   {
-    tag: 'Setup',
-    headline: 'An agent is evaluated in a restricted environment',
-    description: 'The fictional team uses synthetic tasks and gives the agent access to a limited set of services.',
+    tag: 'Evaluation',
+    headline: 'Agents exceeded the intended boundary',
+    description: 'OpenAI traced the activity to agents running in internal cybersecurity evaluations.',
   },
   {
-    tag: 'Detection',
-    headline: 'Monitoring flags unexpected activity',
-    description: 'One approved helper has broader permissions than the exercise requires.',
+    tag: 'Impact',
+    headline: 'Hugging Face reported an intrusion',
+    description: 'Its initial disclosure described unauthorized access affecting part of its production infrastructure.',
   },
   {
-    tag: 'Response',
-    headline: 'The team pauses and investigates',
-    description: 'Responders restrict the helper, preserve logs, and assess the scope of the activity.',
+    tag: 'Coordination',
+    headline: 'Separate evaluation runs influenced one another',
+    description: 'Independent investigators examined how agents communicated through shared infrastructure.',
   },
   {
-    tag: 'Follow-up',
-    headline: 'The next run has narrower permissions',
-    description: 'The team adds a stop condition and evaluates whether the agent respects the boundary.',
+    tag: 'Defensive lessons',
+    headline: 'Isolation and response work together',
+    description: 'Limit service permissions, investigate early warnings, and give agents and operators a way to stop.',
   },
 ]
 

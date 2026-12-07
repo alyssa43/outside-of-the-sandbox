@@ -1,10 +1,10 @@
 # Backend
 
-The FastAPI service streams citation-backed answers about the fictional exercise. From this directory, install the locked dependencies with `poetry install` and start the process with `poetry run uvicorn server.app:app --port 8000`.
+The FastAPI service streams citation-backed answers about the July 2026 OpenAI–Hugging Face incident. From this directory, install the locked dependencies with `poetry install` and start the process with `poetry run uvicorn server.app:app --port 8000`.
 
 ## Configure the assistant
 
-Copy [`.env.example`](.env.example) to `.env`. Set `OPENAI_API_KEY`, `DATABASE_URL` for ingestion, and `DATABASE_URL_POOLED` for the API. Both database URLs can point at the same local PostgreSQL database with pgvector installed. Use a separate database for this release. Its bundled documents and search schema differ from the earlier prototype.
+Copy [`.env.example`](.env.example) to `.env`. Set `OPENAI_API_KEY`, `DATABASE_URL` for ingestion, and `DATABASE_URL_POOLED` for the API. Both database URLs can point at the same local PostgreSQL database with pgvector installed. If you loaded the earlier public corpus, rerun these ingestion commands. The assistant searches the current source catalog, so earlier passages can remain in the database without appearing in new searches.
 
 Run the following commands from `backend/`.
 

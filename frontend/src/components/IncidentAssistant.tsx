@@ -172,7 +172,7 @@ const IncidentAssistant = ({
         {messages.length === 0 ? (
           <div className="assistant-empty">
             <ChatIcon />
-            <p>Get clear, evidence-backed answers about the fictional containment exercise.</p>
+            <p>Get clear, evidence-backed answers about the July 2026 OpenAI–Hugging Face incident.</p>
 
             <ul className="assistant-suggestions">
               {SUGGESTED_QUESTIONS.map(({ id, question }) => (

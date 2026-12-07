@@ -1351,6 +1351,21 @@ body {
   color: var(--color-ink-soft);
 }
 
+.timeline-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.timeline-sources a {
+  color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+
 .timeline-ask {
   align-self: flex-start;
   margin-top: auto;
@@ -1378,7 +1393,7 @@ body {
    Source Explorer
    ========================================================================== */
 
-/* Built for 8 sources: 4 across on wide screens, otherwise 2 across (four even rows). */
+/* Four sources fit in one row on wide screens. */
 .sources-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

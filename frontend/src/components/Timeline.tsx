@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SOURCES } from '../data/sources'
 import type { TimelineEvent } from '../data/timeline'
 
 type TimelineProps = {
@@ -69,6 +70,15 @@ const Timeline = ({ events, onAsk }: TimelineProps) => {
       <p className="timeline-date">{event.date}</p>
       <h3 className="timeline-card-title">{event.title}</h3>
       <p className="timeline-card-summary">{event.summary}</p>
+      <ul className="timeline-sources" aria-label="Sources">
+        {event.sources.map((id) => (
+          <li key={id}>
+            <a href={SOURCES[id].url} target="_blank" rel="noopener noreferrer">
+              {SOURCES[id].label} <span aria-hidden="true">↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
       {onAsk && (
         <button
           type="button"
@@ -91,13 +101,13 @@ const Timeline = ({ events, onAsk }: TimelineProps) => {
           </h2>
           <div className="timeline-intro">
             <p className="section-lede">
-              Follow the exercise from the first monitoring alert through the response and follow-up test.
+              Follow the July disclosures and the investigations that followed.
             </p>
             {onAsk && (
               <p className="timeline-tip">
                 <LightbulbIcon />
                 <span>
-                  <strong>Tip:</strong> Have a question about a specific event? Click any event to ask the
+                  <strong>Tip:</strong> Have a question about a specific event? Use “Ask about this” to ask the
                   AI Assistant for more details.
                 </span>
               </p>

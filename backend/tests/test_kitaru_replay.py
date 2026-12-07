@@ -355,7 +355,7 @@ def test_static_cases_match_exactly_or_by_subset(monkeypatch):
   kitaru = FakeKitaru(policy)
   result = run(monkeypatch, kitaru, fetching(SOURCE_ID), answer())
   assert result.status == 0 and result.embedder.calls == []
-  assert "The exercise used synthetic records." not in result.model.calls[0]["input"][-1]["content"]
+  assert "The company reported unauthorized access." not in result.model.calls[0]["input"][-1]["content"]
   assert result.model.calls[1]["input"][-1]["output"] == "static article"
   assert kitaru.node("Search documents").metadata["replay_case"] == 0
 
@@ -553,7 +553,7 @@ def test_production_records_search_as_a_tool_call_under_retrieve_context(monkeyp
   assert search.node_type == "tool_call" and search.tool_name == "search_documents"
   assert search.parent_external_id == nodes["Retrieve context"].external_id
   assert search.inputs == SEARCH_INPUTS and search.metadata == {} and search.attributes == {}
-  assert search.outputs["passages"][0] == {"source_id": "response-notes", "chunk_index": 3,
+  assert search.outputs["passages"][0] == {"source_id": "openai-findings", "chunk_index": 3,
     "section": "Timeline > Detection", "content": "Monitoring flagged the traffic.",
     "rrf_score": float(CHUNKS[0][4]), "vector_rank": 1, "bm25_rank": 2}
   assert search.outputs["summaries"][0]["date_published"] == "2026-07-16"

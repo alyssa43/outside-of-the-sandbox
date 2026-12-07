@@ -4,19 +4,19 @@ from assistant.answer import Assistant
 from assistant.retrieval import Retriever
 from sources import catalog
 
-RESPONSE_URL = "https://example.com/response-notes"
+RESPONSE_URL = "https://example.com/openai-findings"
 
 # Rows shaped like search_chunks(): source_id, chunk_index, section, content, rrf_score, vector_rank, bm25_rank
 CHUNKS = [
-  ("response-notes", 3, "Timeline > Detection", "Monitoring flagged the traffic.", 0.03, 1, 2),
-  ("exercise-brief", 0, "Summary", "The exercise used synthetic records.", 0.02, 2, None),
-  ("response-notes", 7, "Response", "Evaluations were stopped.", 0.01, None, 1),
+  ("openai-findings", 3, "Timeline > Detection", "Monitoring flagged the traffic.", 0.03, 1, 2),
+  ("hugging-face-disclosure", 0, "Summary", "The company reported unauthorized access.", 0.02, 2, None),
+  ("openai-findings", 7, "Response", "Evaluations were stopped.", 0.01, None, 1),
 ]
 
 # Rows shaped like get_source_summaries(): source_id, title, publisher, date_published, url, summary
 SUMMARIES = [
-  ("exercise-brief", "Exercise brief", "Scenario team", date(2026, 7, 16), "https://example.com/exercise-brief", "The exercise account."),
-  ("response-notes", "Response notes", "Scenario team", date(2026, 8, 26), RESPONSE_URL, "The response account."),
+  ("hugging-face-disclosure", "Hugging Face disclosure", "Scenario team", date(2026, 7, 16), "https://example.com/hugging-face-disclosure", "The impact account."),
+  ("openai-findings", "OpenAI investigation", "Scenario team", date(2026, 8, 26), RESPONSE_URL, "The response account."),
 ]
 
 
@@ -67,7 +67,7 @@ def test_search_embeds_the_query_and_runs_the_hybrid_search():
   assert retriever.embedder.inputs == [["What happened?"]]
   query_text, query_embedding, options = retriever.database.searches[0]
   assert (query_text, query_embedding) == ("What happened?", [0.1, 0.2, 0.3])
-  assert options == {"top_n": 5, "candidates": 30, "k": 60}
+  assert options == {"source_ids": tuple(catalog.citation_labels), "top_n": 5, "candidates": 30, "k": 60}
 
 
 def test_context_lists_each_source_once_with_its_citation():
@@ -75,9 +75,9 @@ def test_context_lists_each_source_once_with_its_citation():
 
   context = retriever.build_context(CHUNKS)
 
-  assert sorted(retriever.database.summary_requests[0]) == ["exercise-brief", "response-notes"]
-  assert context.startswith("SOURCE SUMMARIES:\n[exercise-brief] Exercise brief (Scenario team, published 2026-07-16)")
-  assert f"Citation to use for this source: [Response notes ↗]({RESPONSE_URL})\nThe response account." in context
+  assert sorted(retriever.database.summary_requests[0]) == ["hugging-face-disclosure", "openai-findings"]
+  assert context.startswith("SOURCE SUMMARIES:\n[hugging-face-disclosure] Hugging Face disclosure (Scenario team, published 2026-07-16)")
+  assert f"Citation to use for this source: [OpenAI investigation ↗]({RESPONSE_URL})\nThe response account." in context
 
 
 def test_context_includes_every_passage_in_rank_order():
@@ -85,9 +85,9 @@ def test_context_includes_every_passage_in_rank_order():
 
   passages = context.split("RETRIEVED PASSAGES:\n")[1]
   assert passages == (
-    "[response-notes, chunk 3] Timeline > Detection\nMonitoring flagged the traffic.\n\n"
-    "[exercise-brief, chunk 0] Summary\nThe exercise used synthetic records.\n\n"
-    "[response-notes, chunk 7] Response\nEvaluations were stopped."
+    "[openai-findings, chunk 3] Timeline > Detection\nMonitoring flagged the traffic.\n\n"
+    "[hugging-face-disclosure, chunk 0] Summary\nThe company reported unauthorized access.\n\n"
+    "[openai-findings, chunk 7] Response\nEvaluations were stopped."
   )
 
 

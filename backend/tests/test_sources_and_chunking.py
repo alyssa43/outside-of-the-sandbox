@@ -73,3 +73,11 @@ def test_frontend_suggestion_ids_match_the_backend():
 
   assert frontend_ids
   assert set(frontend_ids) == set(ANSWER_TEMPLATES)
+
+
+def test_frontend_links_match_backend_citations():
+  frontend_sources = FRONTEND_SUGGESTIONS.with_name("sources.ts").read_text()
+  cards = dict(re.findall(
+    r"^  '([^']+)': \{[\s\S]*?^    url: '([^']+)'", frontend_sources, flags=re.MULTILINE
+  ))
+  assert cards == {source_id: catalog.get_url(source_id) for source_id in CITATION_LABELS}

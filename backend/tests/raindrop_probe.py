@@ -146,6 +146,7 @@ def exercise():
   chunks = [("test-source", 0, "Evidence", "saved passage", Decimal("0.0327868852459016393"), 1, 1)]
   class Database:
     def search_chunks(self, *args, **kwargs):
+      assert kwargs["source_ids"] == ("test-source",)
       return chunks
     def get_source_summaries(self, source_ids):
       return [("test-source", "Test source", "Test publisher", date(2026, 10, 23),
@@ -156,7 +157,10 @@ def exercise():
       sources = SupplementarySources({"test-source": {"label": "Test source"}})
       sources.fetch = lambda _: "tool result"
       model = LanguageModel(sdk, "test-model", sources)
-      catalog = SimpleNamespace(citation=lambda *args: "[Test source ↗](https://example.test/source)")
+      catalog = SimpleNamespace(
+        citation_labels={"test-source": "Test source"},
+        citation=lambda *args: "[Test source ↗](https://example.test/source)",
+      )
       retriever = Retriever(Database(), Embedder(sdk, "test-embedding"), catalog)
       app = Assistant(retriever, model)
       context = retriever.format_context(chunks, Database().get_source_summaries([]))

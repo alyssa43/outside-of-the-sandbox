@@ -1,7 +1,7 @@
 const Hero = () => {
   return (
     <section className="hero" id="home" aria-labelledby="hero-title">
-      <p className="hero-badge">Fictional AI containment case study</p>
+      <p className="hero-badge">OpenAI–Hugging Face incident · July 2026</p>
 
       <div className="text-glow">
         <h1 className="hero-title" id="hero-title">
@@ -11,7 +11,7 @@ const Hero = () => {
         </h1>
 
         <p className="hero-intro">
-          Follow a simulated evaluation from the first alert through containment, investigation, and a safer restart.
+          Follow what the companies disclosed, what investigators found, and what the incident teaches about AI agent containment.
         </p>
       </div>
 

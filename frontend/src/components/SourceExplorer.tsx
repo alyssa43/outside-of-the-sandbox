@@ -18,12 +18,12 @@ const SourceExplorer = () => {
           Where does this information come from?
         </h2>
         <p className="section-lede">
-          The Incident Assistant draws on these source documents.
+          Read the original disclosures and investigations behind the timeline and the assistant’s summaries.
         </p>
       </div>
 
       <ul className="sources-grid">
-        {SOURCES.map(({ id, title, publisher, description, url }, index) => (
+        {Object.entries(SOURCES).map(([id, { title, publisher, description, url }], index) => (
           <li key={id}>
             <article className="source-card frosted" id={id}>
               <p className="source-meta">

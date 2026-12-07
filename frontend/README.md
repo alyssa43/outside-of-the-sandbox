@@ -1,6 +1,6 @@
 # Frontend
 
-This React and TypeScript app renders the fictional case study, timeline, source explorer, and chat. Use Node.js 22.12 or later.
+This React and TypeScript app renders the July 2026 incident case study, timeline, source explorer, and chat. Use Node.js 22.12 or later.
 
 ```sh
 npm ci

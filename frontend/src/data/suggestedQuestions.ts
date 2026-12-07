@@ -5,8 +5,8 @@ type SuggestedQuestion = {
 }
 
 export const SUGGESTED_QUESTIONS: SuggestedQuestion[] = [
-  { id: 'what-happened', question: 'What happened in the fictional exercise?' },
-  { id: 'sandbox-escape', question: 'Why did the helper matter to the sandbox boundary?' },
-  { id: 'after-access', question: 'What could the team infer from the alert?' },
-  { id: 'response', question: 'What did the team change before restarting?' },
+  { id: 'what-happened', question: 'What happened in the July 2026 incident?' },
+  { id: 'sandbox-escape', question: 'What did the incident reveal about isolation?' },
+  { id: 'after-access', question: 'What did Hugging Face report about the impact?' },
+  { id: 'response', question: 'What defensive lessons came out of the investigations?' },
 ]

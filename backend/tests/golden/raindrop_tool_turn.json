@@ -240,7 +240,7 @@
             "ai.operationId": "ai.generateText",
             "ai.prompt.messages": "[{\"role\": \"system\", \"content\": \"system instructions\"}, {\"role\": \"user\", \"content\": \"earlier\"}, {\"role\": \"assistant\", \"content\": \"reply\"}, {\"role\": \"user\", \"content\": \"Need more?\"}]",
             "ai.prompt.tools": [
-              "{\"type\":\"function\",\"name\":\"fetch_supplementary_source\",\"description\":\"Fetches the full text of one specific supplementary source that is not part of the primary retrieved evidence. Use this only when SOURCE SUMMARIES and RETRIEVED PASSAGES don't contain enough information to answer the user's question. These are independent, secondary commentary, not primary accounts from the exercise brief, response notes, or control review.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source_id\":{\"type\":\"string\",\"enum\":[\"test-source\"],\"description\":\"Which supplementary source to fetch.\"}},\"required\":[\"source_id\"],\"additionalProperties\":false}}"
+              "{\"type\":\"function\",\"name\":\"fetch_supplementary_source\",\"description\":\"Fetches the full text of one specific supplementary source that is not part of the primary retrieved evidence. Use this only when SOURCE SUMMARIES and RETRIEVED PASSAGES don't contain enough information to answer the user's question. These are general defensive references, not incident accounts.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source_id\":{\"type\":\"string\",\"enum\":[\"test-source\"],\"description\":\"Which supplementary source to fetch.\"}},\"required\":[\"source_id\"],\"additionalProperties\":false}}"
             ],
             "ai.response.messages": "[{\"role\": \"assistant\", \"tool_calls\": [{\"id\": \"call_test\", \"type\": \"function\", \"function\": {\"name\": \"fetch_supplementary_source\", \"arguments\": \"{\\\"source_id\\\": \\\"test-source\\\"}\"}}]}]",
             "ai.telemetry.metadata.environment": "<environment>",
@@ -260,7 +260,7 @@
             ],
             "gen_ai.response.id": "resp_6",
             "gen_ai.response.model": "test-model",
-            "gen_ai.tool.definitions": "[{\"type\": \"function\", \"name\": \"fetch_supplementary_source\", \"description\": \"Fetches the full text of one specific supplementary source that is not part of the primary retrieved evidence. Use this only when SOURCE SUMMARIES and RETRIEVED PASSAGES don't contain enough information to answer the user's question. These are independent, secondary commentary, not primary accounts from the exercise brief, response notes, or control review.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"source_id\": {\"type\": \"string\", \"enum\": [\"test-source\"], \"description\": \"Which supplementary source to fetch.\"}}, \"required\": [\"source_id\"], \"additionalProperties\": false}}]",
+            "gen_ai.tool.definitions": "[{\"type\": \"function\", \"name\": \"fetch_supplementary_source\", \"description\": \"Fetches the full text of one specific supplementary source that is not part of the primary retrieved evidence. Use this only when SOURCE SUMMARIES and RETRIEVED PASSAGES don't contain enough information to answer the user's question. These are general defensive references, not incident accounts.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"source_id\": {\"type\": \"string\", \"enum\": [\"test-source\"], \"description\": \"Which supplementary source to fetch.\"}}, \"required\": [\"source_id\"], \"additionalProperties\": false}}]",
             "gen_ai.usage.cache_read.input_tokens": 0,
             "gen_ai.usage.cache_read_input_tokens": 0,
             "gen_ai.usage.input_tokens": 2,
@@ -369,7 +369,7 @@
         "app.version": "",
         "deployment.environment.name": "<environment>",
         "environment": "<environment>",
-        "gen_ai.input.messages": "[{\"role\": \"system\", \"parts\": [{\"type\": \"text\", \"content\": \"\\nSummarize the conversation below between a user and an AI assistant that explains the\\nfictional AI agent containment exercise. Preserve every fact, attribution,\\nand unresolved question the user raised, since the assistant will rely on this summary\\nin place of the full conversation to keep answering with the right context. Write the\\nsummary as a short paragraph, not a transcript.\\n\"}]}, {\"role\": \"user\", \"parts\": [{\"type\": \"text\", \"content\": \"user: earlier\\nassistant: reply\"}]}]",
+        "gen_ai.input.messages": "[{\"role\": \"system\", \"parts\": [{\"type\": \"text\", \"content\": \"\\nSummarize the conversation below between a user and an AI assistant that explains the\\nJuly 2026 OpenAI\\u2013Hugging Face incident. Preserve every fact, attribution,\\nand unresolved question the user raised, since the assistant will rely on this summary\\nin place of the full conversation to keep answering with the right context. Write the\\nsummary as a short paragraph, not a transcript.\\n\"}]}, {\"role\": \"user\", \"parts\": [{\"type\": \"text\", \"content\": \"user: earlier\\nassistant: reply\"}]}]",
         "gen_ai.is_streaming": false,
         "gen_ai.operation.name": "chat",
         "gen_ai.output.messages": "[{\"role\": \"assistant\", \"parts\": [{\"type\": \"text\", \"content\": \"summary\"}], \"finish_reason\": \"stop\"}]",
