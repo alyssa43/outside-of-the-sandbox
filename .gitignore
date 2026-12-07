@@ -1,0 +1,18 @@
+#macOS
+.DS_Store
+
+# Python / Poetry
+backend/.env
+backend/.venv
+__pycache__/
+*.pyc
+# Test output
+.pytest_cache/
+.coverage
+htmlcov/
+frontend/coverage/
+
+# Local environment overrides
+.env
+.env.*
+!.env.example

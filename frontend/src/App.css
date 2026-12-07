@@ -1,0 +1,1503 @@
+/* ==========================================================================
+   Animated app background
+   Layers (bottom → top): gradient (static) → cloud-back → cloud-middle → cloud-front
+   Tweak the variables below; everything else derives from them.
+   ========================================================================== */
+
+:root {
+  --cloud-overscan: 6%; /* how far each cloud layer extends past the viewport on every side */
+
+  /* Back: slowest, faintest, least travel */
+  --cloud-back-duration: 110s;
+  --cloud-back-opacity: 0.55;
+  --cloud-back-drift-x: 1.2%; /* travel is +/- this value, as % of the layer's own size */
+  --cloud-back-drift-y: 0.8%;
+  --cloud-back-scale: 1.015; /* 1 = no scaling */
+
+  /* Middle */
+  --cloud-middle-duration: 80s;
+  --cloud-middle-opacity: 0.75;
+  --cloud-middle-drift-x: 2%;
+  --cloud-middle-drift-y: 1.3%;
+  --cloud-middle-scale: 1.025;
+
+  /* Front: fastest, strongest, most travel */
+  --cloud-front-duration: 55s;
+  --cloud-front-opacity: 0.9;
+  --cloud-front-drift-x: 3%;
+  --cloud-front-drift-y: 2%;
+  --cloud-front-scale: 1.04;
+
+  /* Scale "breathes" on its own, slower cycle than the drift so the two
+     never line up and the loop is hard to notice. 1 = same speed as drift. */
+  --cloud-scale-duration-ratio: 1.35;
+}
+
+/* ==========================================================================
+   Theme + base
+   ========================================================================== */
+
+:root {
+  --color-accent: #f52dc8; /* hot pink: active states, highlights */
+  --color-ink: #141b34; /* deep navy: headings and primary text */
+  --color-ink-soft: #3b4258; /* slate: secondary text, inactive nav */
+  --color-sky: #d8e8ff; /* pale blue from the background gradient; surface behind text that sits over the clouds */
+
+  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+body {
+  margin: 0; /* lets the background run edge to edge */
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+/* ---- App shell ----------------------------------------------------------- */
+
+.app {
+  position: relative;
+  isolation: isolate; /* keeps the layer z-indexes below scoped to the app */
+  min-height: 100svh;
+}
+
+/* Sits above every background layer and stays fully interactive. */
+.app-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Background stack ---------------------------------------------------- */
+
+/* Fixed to the viewport, so it stays put behind the whole app while it scrolls. */
+.app-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.app-background img {
+  position: absolute;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+
+/* Static base: exactly the viewport, never animated */
+.app-gradient {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Clouds: oversized so drift + scale can never reveal an edge.
+   Overscan (6%) must stay larger than drift + half the scale growth. */
+.cloud {
+  inset: calc(var(--cloud-overscan) * -1);
+  width: calc(100% + var(--cloud-overscan) * 2);
+  height: calc(100% + var(--cloud-overscan) * 2);
+  will-change: translate, scale;
+
+  /* Drift and scale are separate animations on separate properties, with
+     different durations. `alternate` + ease-in-out means no restart jump. */
+  animation:
+    cloud-drift var(--cloud-duration) ease-in-out var(--cloud-phase) infinite alternate,
+    cloud-breathe calc(var(--cloud-duration) * var(--cloud-scale-duration-ratio)) ease-in-out
+      var(--cloud-phase) infinite alternate;
+}
+
+.cloud-back {
+  --cloud-duration: var(--cloud-back-duration);
+  --drift-x: var(--cloud-back-drift-x);
+  --drift-y: var(--cloud-back-drift-y);
+  --scale: var(--cloud-back-scale);
+  --cloud-phase: -35s; /* negative delay starts each layer mid-cycle, out of sync */
+  opacity: var(--cloud-back-opacity);
+  z-index: 1;
+}
+
+.cloud-middle {
+  --cloud-duration: var(--cloud-middle-duration);
+  --drift-x: var(--cloud-middle-drift-x);
+  --drift-y: var(--cloud-middle-drift-y);
+  --scale: var(--cloud-middle-scale);
+  --cloud-phase: -20s;
+  opacity: var(--cloud-middle-opacity);
+  z-index: 2;
+}
+
+.cloud-front {
+  --cloud-duration: var(--cloud-front-duration);
+  --drift-x: var(--cloud-front-drift-x);
+  --drift-y: var(--cloud-front-drift-y);
+  --scale: var(--cloud-front-scale);
+  --cloud-phase: -10s;
+  opacity: var(--cloud-front-opacity);
+  z-index: 3;
+}
+
+/* Only `translate` and `scale` are animated, so it stays on the compositor. */
+@keyframes cloud-drift {
+  from {
+    translate: calc(var(--drift-x) * -1) calc(var(--drift-y) * -1);
+  }
+  to {
+    translate: var(--drift-x) var(--drift-y);
+  }
+}
+
+@keyframes cloud-breathe {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: var(--scale);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* ==========================================================================
+   Nav
+   ========================================================================== */
+
+/* Sticks to the top so you can jump back to any section from anywhere on the page.
+   The spacing above the links is padding (not margin) so it sticks with the header. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: 1.25rem;
+  pointer-events: none; /* the empty space beside the links shouldn't block clicks on the page */
+}
+
+/* Soft pale-blue glow behind the links. It's a blurred pseudo-element rather than a
+   box, so there's no hard edge: it fades out into the clouds. */
+.nav-list {
+  --nav-bg: var(--color-sky); /* glow strength: keep solid so page content scrolling underneath can't show through the links */
+  --nav-feather: 16px; /* edge softness: higher = wider, softer fade */
+
+  position: relative;
+  isolation: isolate; /* keeps the glow behind the links but above the clouds */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 0 auto;
+  padding: 0 0.5rem 0.25rem; /* bottom gap keeps the active underline inside the glow */
+  list-style: none;
+  pointer-events: auto;
+}
+
+.nav-list::before {
+  content: '';
+  position: absolute;
+  inset: -0.9rem -2.25rem -0.6rem; /* extends well past the links so the solid core covers them and the fade happens outside */
+  z-index: -1;
+  background: var(--nav-bg);
+  border-radius: 999px;
+  filter: blur(var(--nav-feather));
+  pointer-events: none;
+}
+
+.nav-link {
+  position: relative;
+  display: block;
+  padding: 0.75rem 1.05rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+/* Underline bar: always present, scaled to 0 until the link is active/hovered. */
+.nav-link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link[aria-current='location'] {
+  color: var(--color-accent);
+}
+
+.nav-link[aria-current='location']::after {
+  transform: scaleX(1);
+}
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+@media (max-width: 560px) {
+  .nav-list {
+    gap: 0;
+  }
+
+  .nav-link {
+    padding-inline: 0.7rem;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link,
+  .nav-link::after {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Page layout
+   ========================================================================== */
+
+.page-main {
+  --page-pad: clamp(1.5rem, 4vw, 3.5rem);
+  padding: 0.75rem var(--page-pad) 6rem;
+}
+
+/* Hero, then the Key Facts heading stacked directly below it, right above the
+   actual cards in .key-facts-cards — single column, like the page's other content. */
+.hero-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 3rem;
+}
+
+/* ==========================================================================
+   Shared surfaces
+   ========================================================================== */
+
+/* Soft pale-blue glow behind a block of text (same idea as the nav): a blurred
+   pseudo-element, so it lifts the text off the clouds with no visible edge.
+   Add `text-glow` to any wrapper around text that sits over the clouds. */
+.text-glow {
+  --glow: color-mix(in srgb, var(--color-sky) 80%, transparent); /* glow strength */
+  --glow-feather: 36px; /* edge softness: higher = wider, softer fade */
+
+  position: relative;
+  isolation: isolate; /* keeps the glow behind the text but above the clouds */
+  width: fit-content; /* hug the text so the glow doesn't stretch to the sidebar */
+  max-width: 100%;
+}
+
+.text-glow::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -1.25rem -1rem; /* horizontal reach stays under the page padding to avoid side-scroll */
+  z-index: -1;
+  background: var(--glow);
+  border-radius: 2.5rem;
+  filter: blur(var(--glow-feather));
+  pointer-events: none;
+}
+
+/* Frosted white card: the assistant panel and the section cards. */
+.frosted {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 40px rgba(20, 27, 52, 0.1);
+}
+
+/* Page sections (Overview, Timeline, Source Explorer share these) */
+.section {
+  --section-pad-top: clamp(4.5rem, 9vw, 7.5rem);
+  --nav-clearance: 6rem; /* where a section's heading lands when you click a nav link */
+
+  padding-top: var(--section-pad-top);
+  /* Offsets the anchor jump so the heading (not the padding above it) sits under the nav. */
+  scroll-margin-top: calc(var(--nav-clearance) - var(--section-pad-top));
+}
+
+.section-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.section-eyebrow::before {
+  content: '';
+  width: 0.65rem;
+  height: 0.65rem;
+  background: var(--color-accent);
+}
+
+.section-title {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--color-ink);
+}
+
+.section-lede {
+  max-width: 38rem;
+  margin: 0 0 1rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   Hero
+   ========================================================================== */
+
+.hero {
+  max-width: 40rem;
+  padding-top: clamp(2rem, 5vw, 3.5rem);
+  scroll-margin-top: 6rem; /* "Home" scrolls all the way to the top */
+  text-align: left;
+}
+
+/* Badge: same pink as before, but as a blurred fill so it fades into the glow
+   instead of reading as a solid pill. */
+.hero-badge {
+  --badge-bg: rgba(255, 214, 243, 0.85);
+  --badge-feather: 10px;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.hero-badge::before {
+  content: '';
+  position: absolute;
+  inset: -0.15rem -0.5rem;
+  z-index: -1;
+  background: var(--badge-bg);
+  border-radius: 999px;
+  filter: blur(var(--badge-feather));
+  pointer-events: none;
+}
+
+.hero-title {
+  margin: 0 0 1.5rem;
+  font-size: clamp(3rem, 7vw, 5.75rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.hero-intro {
+  max-width: 34rem;
+  margin: 0;
+  font-size: clamp(1.0625rem, 1.6vw, 1.3125rem);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.hero-btn {
+  padding: 0.85rem 1.4rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 999px;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.hero-btn-primary {
+  color: #fff;
+  background: var(--color-ink);
+  border: 1px solid var(--color-ink);
+}
+
+.hero-btn-secondary {
+  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(20, 27, 52, 0.15);
+}
+
+.hero-btn:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.hero-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-btn {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Incident Assistant
+   ========================================================================== */
+
+.assistant {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+/* Fills .modal-dialog's height (see below), so .assistant-log's own
+   `overflow-y: auto` is what scrolls — the modal never grows with the page. */
+.assistant-panel {
+  width: 100%;
+  height: 100%;
+  min-height: 22rem;
+}
+
+/* ==========================================================================
+   Assistant FAB + Modal
+   ========================================================================== */
+
+/* Fixed top-right, above .site-header (z-index: 10), so it's reachable from
+   anywhere on the page regardless of scroll position. */
+.assistant-fab {
+  position: fixed;
+  top: 1.25rem;
+  right: clamp(1.5rem, 4vw, 3.5rem);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.assistant-fab:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.assistant-fab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.assistant-fab .assistant-sparkle {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-fab {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Icon-only on narrow screens, so the FAB doesn't crowd the hero — the label
+     stays in the accessibility tree via the same off-screen-clip technique used
+     elsewhere for decorative-vs-accessible content. */
+  .assistant-fab span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .assistant-fab {
+    padding: 0.65rem;
+  }
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+/* A fixed `height` (not `max-height`) so .assistant-panel's `height: 100%` has a
+   definite value to resolve against — percentage heights resolve to `auto` against
+   a shrink-to-fit parent, which is exactly the bug this modal exists to avoid. Fixed
+   height also keeps the dialog a consistent size as the conversation grows, instead
+   of resizing with every message. */
+.modal-dialog {
+  width: 100%;
+  max-width: 46rem;
+  height: min(38rem, 85vh);
+  border-radius: 1.5rem;
+  overflow: hidden;
+}
+
+.modal-dialog:focus-visible {
+  outline: none;
+}
+
+.assistant-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(20, 27, 52, 0.06);
+}
+
+.assistant-sparkle {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-accent);
+}
+
+.assistant-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.assistant-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.assistant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+
+.assistant-status::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  background: #1fc08a;
+  border-radius: 50%;
+}
+
+.assistant-status-offline::before {
+  background: #9aa0b1;
+}
+
+.assistant-clear {
+  padding: 0.4rem 0.7rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(20, 27, 52, 0.12);
+  border-radius: 0.65rem;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.assistant-clear:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: #fff;
+  border-color: rgba(20, 27, 52, 0.25);
+}
+
+.assistant-clear:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.assistant-clear:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Shown in place of new questions while the assistant is down; the conversation above
+   stays readable. */
+.assistant-notice {
+  margin: 0;
+  padding: 0.65rem 1.5rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.6);
+  border-bottom: 1px solid rgba(20, 27, 52, 0.1);
+}
+
+.assistant-log {
+  display: flex;
+  flex: 1;
+  /* Flex items default to `min-height: auto`, which lets them grow past the
+     container to fit content instead of shrinking and scrolling — the same class
+     of bug this whole change is meant to fix, just one level deeper. Without this,
+     a long suggestion list or chat history pushes the composer out of the modal. */
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+}
+
+.assistant-empty {
+  margin: auto;
+  max-width: 20rem;
+  text-align: center;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.assistant-empty p {
+  margin: 0;
+}
+
+.assistant-empty-icon {
+  width: 5.5rem;
+  height: auto;
+  margin-bottom: 1.5rem;
+}
+
+/* Curated example prompts, so the empty state offers a way in instead of just an
+   icon and a sentence. */
+.assistant-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.assistant-suggestion {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(20, 27, 52, 0.1);
+  border-radius: 0.9rem;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.assistant-suggestion:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--color-accent);
+}
+
+.assistant-suggestion:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.assistant-suggestion:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.chat-bubble {
+  max-width: 85%;
+  margin: 0;
+  padding: 0.65rem 0.95rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 1.1rem;
+}
+
+.chat-bubble-user {
+  align-self: flex-end;
+  color: #fff;
+  background: var(--color-accent);
+  border-bottom-right-radius: 0.35rem;
+}
+
+/* Inline "[label](url)" citations rendered inside a chat bubble, matching the
+   RAG backend's citation format. */
+.chat-bubble-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.chat-bubble-link:hover,
+.chat-bubble-link:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+.chat-bubble-assistant {
+  align-self: flex-start;
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-sky) 75%, white);
+  border-bottom-left-radius: 0.35rem;
+}
+
+/* "Assistant is typing" dots */
+.chat-typing {
+  display: flex;
+  gap: 0.3rem;
+  padding-block: 0.9rem;
+}
+
+.chat-typing span {
+  width: 0.4rem;
+  height: 0.4rem;
+  background: var(--color-ink-soft);
+  border-radius: 50%;
+  opacity: 0.35;
+  animation: chat-typing 1.2s ease-in-out infinite;
+}
+
+.chat-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.chat-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.assistant-composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem 1.25rem;
+  border-top: 1px solid rgba(20, 27, 52, 0.06);
+}
+
+.assistant-composer-error {
+  flex-basis: 100%;
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: #9f2842;
+}
+
+.assistant-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.8rem 1rem;
+  font: inherit;
+  font-size: 1rem; /* 16px+ stops iOS from zooming on focus */
+  color: var(--color-ink);
+  background: #fff;
+  border: 1px solid rgba(20, 27, 52, 0.12);
+  border-radius: 0.9rem;
+}
+
+.assistant-input::placeholder {
+  color: #7a8194;
+}
+
+.assistant-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.assistant-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.assistant-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.1rem;
+  color: #fff;
+  cursor: pointer;
+  background: var(--color-accent);
+  border: 0;
+  border-radius: 0.9rem;
+  transition: filter 0.2s ease;
+}
+
+.assistant-send:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.assistant-send:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.assistant-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-typing span {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .assistant-send,
+  .assistant-suggestion {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Key Facts
+   ========================================================================== */
+
+/* No .section padding-top here — the heading (.key-facts-heading) already sits up
+   in .hero-row, so this just needs clearance below that row, not a full section
+   break the way Overview/Timeline/Source Explorer get from each other. */
+.key-facts-cards {
+  margin-top: 3.5rem;
+}
+
+.key-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each grid cell is a flex container so its card stretches to the row's height,
+   same trick as .sources-grid. */
+.key-facts-grid > li {
+  display: flex;
+}
+
+.key-fact {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+}
+
+.key-fact-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.key-fact-index {
+  color: var(--color-ink-soft);
+}
+
+.key-fact-tag {
+  color: var(--color-accent);
+}
+
+.key-fact-headline {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.key-fact-description {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 900px) {
+  .key-facts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .key-facts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Overview (blog post)
+   ========================================================================== */
+
+/* No max-width here — flexes to the same full width as Key Facts, Timeline, and
+   Source Explorer (bounded only by .page-main's side padding), so the write-up needs
+   less scrolling to get through. Each card's own padding (.overview-section) keeps
+   the text from running edge to edge. */
+.overview-inner {
+  width: 100%;
+}
+
+/* Each "## " heading in Overview.md becomes its own card in this stack, instead
+   of one long unbroken article. */
+.overview-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.overview-section {
+  padding: 2rem clamp(1.5rem, 4vw, 2.75rem);
+  border-radius: 1.25rem;
+}
+
+.overview-section-number {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-accent);
+}
+
+.overview-section-heading {
+  margin: 0 0 1.25rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+/* Typography for the markdown body inside each overview card. */
+.blog-post > :first-child {
+  margin-top: 0;
+}
+
+.blog-post > :last-child {
+  margin-bottom: 0;
+}
+
+.blog-post p {
+  margin: 0 0 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.overview-subheading {
+  margin: 2.25rem 0 1rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.blog-post ul {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+}
+
+.blog-post li {
+  margin-bottom: 0.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.blog-post li:last-child {
+  margin-bottom: 0;
+}
+
+.blog-post strong {
+  color: var(--color-ink);
+}
+
+.blog-post em {
+  color: var(--color-ink-soft);
+}
+
+/* ==========================================================================
+   Timeline (zigzag)
+   ========================================================================== */
+
+.timeline-header {
+  max-width: 66rem;
+}
+
+.timeline-header .text-glow {
+  width: 100%;
+}
+
+/* The interaction hint stays visually tied to the section description. */
+.timeline-intro {
+  max-width: 38rem;
+}
+
+.timeline-header .section-lede {
+  margin-bottom: 0;
+}
+
+.timeline-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.timeline-tip strong {
+  color: var(--color-ink);
+}
+
+.timeline-tip-icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.05rem;
+  color: var(--color-accent);
+}
+
+/* Horizontal scroll container. Cards hold a fixed width instead of dividing up
+   whatever space is available, so adding events makes the timeline longer (and
+   scrollable) rather than making every card narrower. */
+.timeline-scroll-shell {
+  position: relative;
+  margin-inline: calc(var(--page-pad) * -1);
+  margin-top: 3rem;
+}
+
+/* Soft haze over partially visible cards signals that the timeline continues. */
+.timeline-scroll-shell::before,
+.timeline-scroll-shell::after {
+  position: absolute;
+  inset-block: 0 1.25rem;
+  z-index: 2;
+  width: clamp(2.75rem, 7vw, 5.5rem);
+  content: '';
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transition: opacity 180ms ease;
+}
+
+.timeline-scroll-shell::before {
+  left: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-sky) 82%, transparent), transparent);
+}
+
+.timeline-scroll-shell::after {
+  right: 0;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--color-sky) 82%, transparent), transparent);
+}
+
+.timeline-scroll-shell.is-at-start::before,
+.timeline-scroll-shell.is-at-end::after {
+  opacity: 0;
+}
+
+.timeline-scroll-button {
+  position: absolute;
+  top: calc(50% - 0.625rem);
+  z-index: 3;
+  display: grid;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  box-shadow: 0 6px 22px rgba(20, 27, 52, 0.16);
+  translate: 0 -50%;
+  place-items: center;
+  transition:
+    color 160ms ease,
+    opacity 160ms ease,
+    scale 160ms ease;
+}
+
+.timeline-scroll-button-left {
+  left: 0.75rem;
+}
+
+.timeline-scroll-button-right {
+  right: 0.75rem;
+}
+
+.timeline-scroll-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.timeline-scroll-button:hover:not(:disabled) {
+  color: var(--color-accent);
+  scale: 1.06;
+}
+
+.timeline-scroll-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.timeline-scroll-button:disabled {
+  cursor: default;
+  opacity: 0.25;
+}
+
+.timeline-body {
+  /* Card width and horizontal spacing are deliberately independent: the grid's
+     columns are one --timeline-step wide, while each card is the (wider)
+     --timeline-card-width and overflows its column evenly on both sides. Since
+     consecutive events alternate between the top and bottom row, that overlap
+     never collides — it just tightens the zigzag. Lower the step to pull events
+     closer together, raise it to spread them out. */
+  --timeline-card-width: 19rem;
+  --timeline-step: 10rem;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  /* Room for the scrollbar so it never sits on top of the bottom row's cards. */
+  padding-bottom: 1.25rem;
+}
+
+.timeline-body:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+
+/* One grid holds every event in chronological DOM order so tab order and screen
+   readers move through the events front-to-back.
+   Each node is placed into the top or bottom row via .timeline-node-top/-bottom
+   (grid-row) and its paired column (grid-column, set inline per node in
+   Timeline.tsx) rather than via DOM order, which is what lets the zigzag read
+   left to right across both rows together. Sized to its content so the divider
+   stretches the full scrollable width rather than stopping at the edge of the
+   viewport; min-width keeps it filling the section when there are few enough
+   events to fit without scrolling. */
+.timeline-track {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 2px auto;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  /* Half a card hangs off each end (cards are wider than their columns), plus
+     room for the frosted box-shadow, so neither end is clipped by the scroller. */
+  padding: 0
+    calc(
+      var(--page-pad) + 1.5rem + (var(--timeline-card-width) - var(--timeline-step)) / 2
+    );
+  list-style: none;
+}
+
+/* The shared line both rows' dots sit on (see .timeline-dot's translate below). */
+.timeline-track::before {
+  content: '';
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 2px;
+  background: color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+
+.timeline-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  scroll-snap-align: center;
+}
+
+.timeline-node-top {
+  grid-row: 1;
+  align-self: end;
+}
+
+.timeline-node-bottom {
+  grid-row: 3;
+  align-self: start;
+}
+
+.timeline-stem {
+  width: 2px;
+  height: 1.25rem;
+  background: color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+
+.timeline-dot {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  background: var(--color-accent);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(20, 27, 52, 0.12);
+  box-sizing: content-box;
+}
+
+/* Pulls each row's dot onto the shared divider line by half its own height. */
+.timeline-node-top .timeline-dot {
+  translate: 0 50%;
+}
+
+.timeline-node-bottom .timeline-dot {
+  translate: 0 -50%;
+}
+
+.timeline-card {
+  display: flex;
+  box-sizing: border-box;
+  width: var(--timeline-card-width);
+  flex-direction: column;
+  padding: 1.4rem;
+  border-radius: 1.1rem;
+}
+
+.timeline-date {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-soft);
+}
+
+.timeline-card-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.timeline-card-summary {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.timeline-ask {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.timeline-ask:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.timeline-ask:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Source Explorer
+   ========================================================================== */
+
+/* Built for 8 sources: 4 across on wide screens, otherwise 2 across (four even rows). */
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each grid cell is a flex container so its card stretches to the row's height:
+   every card matches the tallest in its row. */
+.sources-grid > li {
+  display: flex;
+}
+
+.source-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+}
+
+@media (min-width: 1400px) {
+  .sources-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Cards are narrower with 4 across, so tighten them up a little. */
+  .source-card {
+    padding: 1.25rem;
+  }
+
+  .source-title {
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .sources-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.source-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.source-number {
+  color: var(--color-ink-soft);
+}
+
+.source-publisher {
+  color: var(--color-accent);
+}
+
+.source-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.source-description {
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.source-link {
+  align-self: flex-start;
+  margin-top: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.source-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.source-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+
+/* Full width, below both hero-row columns. */
+.site-footer {
+  padding: 1rem clamp(1.5rem, 4vw, 3.5rem) 2.5rem;
+}
+
+.footer-disclaimer {
+  max-width: 44rem;
+  margin: 0 auto;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--color-ink-soft);
+}
+
+/* One sentence per line, so a line never breaks mid-sentence at ". It". */
+.footer-disclaimer span {
+  display: block;
+}

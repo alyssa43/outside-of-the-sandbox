@@ -1,0 +1,28 @@
+# Example of /etc/systemd/system/incident-api.service on the server.
+# After editing the live file: sudo systemctl daemon-reload && sudo systemctl restart incident-api
+
+[Unit]
+Description=Outside of the Sandbox API (FastAPI via uvicorn)
+# Start once the network is up, so the database pool can connect at startup.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=incident-api
+WorkingDirectory=/opt/outside-of-the-sandbox/backend
+Environment=TRACE_ENVIRONMENT=production
+# Secrets: OPENAI_API_KEY, DATABASE_URL_POOLED, ALLOWED_ORIGINS. Owned by root, mode 600;
+# systemd reads it as root before switching to User.
+EnvironmentFile=/etc/incident-api/env
+# Exactly one worker: sessions, session claims, the rate limiter and the database flag live
+# in this process's memory. --proxy-headers takes the visitor's IP from Nginx's
+# X-Forwarded-For, trusted only from Nginx on this machine (127.0.0.1).
+ExecStart=/opt/outside-of-the-sandbox/backend/.venv/bin/uvicorn server.app:app \
+  --host 127.0.0.1 --port 8000 --workers 1 \
+  --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+# Start at boot.
+WantedBy=multi-user.target
